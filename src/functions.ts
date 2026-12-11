@@ -1053,6 +1053,10 @@ export function buildEntityCached(
   if (cache[tableName][row.id]) {
     return cache[tableName][row.id];
   }
+  // A link-only row already found missing on Geo (see the skip below) stays skipped.
+  const skippedKey = `__skipped__${tableName}`;
+  cache[skippedKey] = cache[skippedKey] || {};
+  if (cache[skippedKey][row.id]) return null;
 
   // --- cache check (by normalized name) ---
   // Different PG rows can collapse to the same canonical name. Example: tags 17339
@@ -1257,6 +1261,7 @@ export function buildEntityCached(
               cache,
               scoringContext,
           );
+          if (!childEntity) return []; // a link-only row not on Geo (a topic): no relation to it
 
           // build entity side if entityBreakdown is provided
           let entitySide: any = null;
@@ -1537,6 +1542,14 @@ if (!match && !pinnedGeoId && row.name) {
     entityOnGeo = match;
   }
 
+  // Link or skip (breakdown.link_only; today topics): nothing found on Geo by geo_id, URL or name, so nothing is created.
+  // The caller drops its relation to it, and its own relations (a topic's subtopics) are never built.
+  if (breakdown.link_only === true && !geo_id) {
+    cache[skippedKey][row.id] = true;
+    console.log(`[LINK_ONLY_SKIP] ${tableName} row ${row.id} "${row.name}": not on Geo, not created`);
+    return null;
+  }
+
   // Pinned rows publish pipeline-born edges to UNLINKED rows only: no
   // cover/avatar from PG, and no linked↔linked edges (Geo already holds them).
   const other_relations: any[] = pinnedUnloaded
@@ -1612,6 +1625,7 @@ if (!match && !pinnedGeoId && row.name) {
                 cache,
                 scoringContext,
             );
+            if (!childEntity) return []; // a link-only row not on Geo (a topic): no relation to it
 
             // build entity side if entityBreakdown is provided
             let entitySide: any = null;
