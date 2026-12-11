@@ -38,9 +38,10 @@ try {
         num_episodes: 0,
     });
 
+    // Topics are link-only (setup_ontology.ts): a tag with no Topic on Geo comes back null and is left out.
     const formattedTopics = tables.topics.map(e =>
         buildEntityCached(e, topicBreakdown, SPACE_IDS.podcasts, tables, geoEntities, entityCache, scoringContext)
-    );
+    ).filter(Boolean);
 
     
     

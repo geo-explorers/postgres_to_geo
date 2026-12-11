@@ -67,6 +67,10 @@ export interface EntityBreakdown {
   skip_fuzzy_match?: boolean;
   /** Rows may carry `geo_id` = the Geo entity they ARE (mirrored from the KG); link by id, publish nothing of their own. */
   geo_linked?: boolean;
+  /** Link or skip, never create: a row with no Geo entity (by geo_id, URL or name) is left out, with every relation to it
+   *  (buildEntityCached returns null). Today topics: the editors clean up and merge topics on Geo, and asked that pipelines
+   *  link the ones there and create none (Arturas, 2026-12-11). */
+  link_only?: boolean;
 }
 
 
@@ -76,6 +80,8 @@ export const topicBreakdown: EntityBreakdown = {
     types: [typeToIdMap['topic']],
     value_fields: ["name"],
     geo_linked: true,
+    // Topics are linked, never created: a tag with no Topic on Geo is skipped (see EntityBreakdown.link_only).
+    link_only: true,
     relations: [],
 }
 
